@@ -6,6 +6,7 @@ namespace JatayuSkyGuardian.Gameplay
     public sealed class JatayuBattleEventRelay : MonoBehaviour
     {
         [SerializeField] private RavanaBossController boss;
+        [SerializeField] private ChapterManager chapterManager;
         [SerializeField] private AudioSource battleAudio;
         [SerializeField] private AudioClip phaseTwoClip;
         [SerializeField] private AudioClip victoryClip;
@@ -39,6 +40,7 @@ namespace JatayuSkyGuardian.Gameplay
             if (battleAudio != null && victoryClip != null) battleAudio.PlayOneShot(victoryClip);
             if (victoryVfx != null) victoryVfx.Play();
             if (victoryUi != null) victoryUi.SetActive(true);
+            if (chapterManager != null) chapterManager.CompleteBossEncounter();
         }
     }
 }
