@@ -1417,20 +1417,20 @@ export class WorldRenderer {
     // Keep the playable hero prominent in frame instead of letting the environment
     // dominate the chase camera. A tighter follow distance also makes the royal
     // crown, earrings and chest regalia readable during normal flight.
-    let localOffset = new THREE.Vector3(0, 1.9, 6.6);
-    let targetFov = 58 + Math.max(0, ps.forwardSpeed - 18) * 0.38;
+    let localOffset = new THREE.Vector3(0, 1.35, 4.8);
+    let targetFov = 54 + Math.max(0, ps.forwardSpeed - 18) * 0.28;
 
     if (preset === 'dive_wing') {
-      localOffset = new THREE.Vector3(1.2, 1.0, 4.4);
+      localOffset = new THREE.Vector3(0.9, 0.8, 3.5);
       targetFov = 76;
     } else if (preset === 'side_story') {
       localOffset = new THREE.Vector3(7.0, 1.5, 3.2);
       targetFov = 60;
     } else if (preset === 'boss_lockon' && this.bossGroup) {
-      localOffset = new THREE.Vector3(0, 2.8, 9.2);
+      localOffset = new THREE.Vector3(0, 2.1, 7.2);
       targetFov = 68;
     } else if (preset === 'moksha') {
-      localOffset = new THREE.Vector3(0, 2.4, 8.0);
+      localOffset = new THREE.Vector3(0, 1.9, 6.5);
       targetFov = 58;
     }
 
@@ -1444,14 +1444,14 @@ export class WorldRenderer {
       this.camera.position.y += (Math.random() - 0.5) * s;
     }
 
-    let lookTarget = ps.position.clone().add(new THREE.Vector3(0, 0.25, -9.5).applyQuaternion(quat));
+    let lookTarget = ps.position.clone().add(new THREE.Vector3(0, 0.15, -6.5).applyQuaternion(quat));
     if (preset === 'boss_lockon' && this.bossGroup) {
       lookTarget = ps.position.clone().lerp(this.bossGroup.position, 0.45);
     }
     this.cameraLookAt.lerp(lookTarget, dt * 8.0);
     this.camera.lookAt(this.cameraLookAt);
 
-    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, THREE.MathUtils.clamp(targetFov, 58, 78), dt * 5);
+    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, THREE.MathUtils.clamp(targetFov, 50, 72), dt * 5);
     this.camera.updateProjectionMatrix();
   }
 }

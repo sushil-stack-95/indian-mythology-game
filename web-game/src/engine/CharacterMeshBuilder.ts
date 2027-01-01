@@ -233,7 +233,7 @@ export function buildCharacterRig(config: CharacterConfig, trailParent: THREE.Ob
 
     // Crown sits above the head, with a raised central crest and jewel settings.
     const crown = new THREE.Group();
-    crown.position.set(0, 0.82, -0.52);
+    crown.position.set(0, 0.62, -0.52);
     const crownBand = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.055, 10, 32), gold);
     crownBand.rotation.x = Math.PI / 2;
     crown.add(crownBand);
