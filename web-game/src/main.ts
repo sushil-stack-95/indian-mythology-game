@@ -751,9 +751,20 @@ function syncPlayingHud(snap: HudSnapshot): void {
 
 renderUI();
 
+// Browsers throttle animation frames in background tabs. Pause active gameplay when
+// the page is hidden so returning to the game never applies a huge physics delta.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && screen === 'playing') {
+    world.setPaused(true);
+    screen = 'paused';
+    renderUI();
+  }
+});
+
 let lastTime = performance.now();
 function loop(now: number): void {
-  const dt = (now - lastTime) / 1000;
+  // Clamp frame delta to keep physics stable after a slow frame or device hiccup.
+  const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05);
   lastTime = now;
   const snap = world.update(dt);
   syncPlayingHud(snap);
