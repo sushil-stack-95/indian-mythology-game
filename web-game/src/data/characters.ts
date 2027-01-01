@@ -66,6 +66,7 @@ export const CHARACTER_REGISTRY: Record<string, CharacterConfig> = {
       eyeHex: 0xffb833,
       trailHex: 0xff9b3d,
       hasBronzeArmor: false,
+      hasRoyalRegalia: true,
       hasBattleScars: false,
       hasSolarAura: true
     },
@@ -149,6 +150,7 @@ export const CHARACTER_REGISTRY: Record<string, CharacterConfig> = {
       eyeHex: 0xff9f1a,
       trailHex: 0xff7b29,
       hasBronzeArmor: true,
+      hasRoyalRegalia: true,
       hasBattleScars: true,
       hasSolarAura: true
     },
@@ -192,6 +194,7 @@ export const CHARACTER_REGISTRY: Record<string, CharacterConfig> = {
       eyeHex: 0xfff078,
       trailHex: 0xffaa33,
       hasBronzeArmor: true,
+      hasRoyalRegalia: true,
       hasBattleScars: true,
       hasSolarAura: true
     },
@@ -234,6 +237,7 @@ export const CHARACTER_REGISTRY: Record<string, CharacterConfig> = {
       eyeHex: 0xffcc33,
       trailHex: 0xff952b,
       hasBronzeArmor: true,
+      hasRoyalRegalia: true,
       hasBattleScars: false,
       hasSolarAura: true
     },
@@ -276,6 +280,7 @@ export const CHARACTER_REGISTRY: Record<string, CharacterConfig> = {
       eyeHex: 0xffe066,
       trailHex: 0xffd24c,
       hasBronzeArmor: true,
+      hasRoyalRegalia: true,
       hasBattleScars: false,
       hasSolarAura: true
     },
