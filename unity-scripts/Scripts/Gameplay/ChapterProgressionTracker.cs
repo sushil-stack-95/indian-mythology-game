@@ -13,6 +13,7 @@ namespace JatayuSkyGuardian.Gameplay
         private const string HighestUnlockedKey = "Jatayu.HighestUnlockedChapter";
 
         [SerializeField] private ChapterManager chapterManager;
+        [SerializeField, Min(1)] private int campaignChapterCount = 5;
 
         public event Action<int> ChapterUnlocked;
 
@@ -48,8 +49,8 @@ namespace JatayuSkyGuardian.Gameplay
             // Endless mode (chapter index 0) must not unlock a campaign chapter.
             if (chapterManager.ChapterIndex < 1) return;
 
-            int nextChapter = Mathf.Max(1, chapterManager.ChapterIndex + 1);
-            if (nextChapter <= HighestUnlockedChapter) return;
+            int nextChapter = chapterManager.ChapterIndex + 1;
+            if (nextChapter > Mathf.Max(1, campaignChapterCount) || nextChapter <= HighestUnlockedChapter) return;
 
             PlayerPrefs.SetInt(HighestUnlockedKey, nextChapter);
             PlayerPrefs.Save();
