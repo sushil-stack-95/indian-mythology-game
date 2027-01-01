@@ -132,11 +132,13 @@ const showSimulatedAdModal = (
 
       const claimBtn = modal.querySelector('#ad-claim-btn') as HTMLButtonElement | null;
       claimBtn?.addEventListener('click', () => {
+        window.clearInterval(timer);
         modal.remove();
         resolve(true);
       });
       const skipBtn = modal.querySelector('#ad-skip-btn') as HTMLButtonElement | null;
       skipBtn?.addEventListener('click', () => {
+        window.clearInterval(timer);
         modal.remove();
         resolve(false);
       });
