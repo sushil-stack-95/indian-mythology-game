@@ -88,7 +88,7 @@ jobs:
           SERVER_HOST: ${{ secrets.SERVER_HOST }}
           SERVER_USER: ${{ secrets.SERVER_USER }}
           SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/var/www/jatayu-game' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/var/www/pauranicverse' }}
         run: |
           ssh -p "$SERVER_PORT" "$SERVER_USER@$SERVER_HOST" "mkdir -p '$DEPLOY_PATH'"
           rsync -az --delete -e "ssh -p $SERVER_PORT" dist/ "$SERVER_USER@$SERVER_HOST:$DEPLOY_PATH/"
@@ -100,7 +100,7 @@ jobs:
           SERVER_USER: ${{ secrets.SERVER_USER }}
           SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
           SSHPASS: ${{ secrets.SERVER_PASSWORD }}
-          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/var/www/jatayu-game' }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/var/www/pauranicverse' }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
           sshpass -e ssh -p "$SERVER_PORT" "$SERVER_USER@$SERVER_HOST" "mkdir -p '$DEPLOY_PATH'"

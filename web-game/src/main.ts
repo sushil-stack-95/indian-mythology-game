@@ -190,8 +190,8 @@ function renderUI(): void {
         <div class="card">
           <div class="between">
             <div>
-              <span class="pill">VALMIKI RAMAYANA • 3D FLIGHT</span>
-              <h1 style="margin-top:6px;">${lang === 'hi' ? 'जटायु: आकाश रक्षक' : 'Jatayu: The Sky Guardian'}</h1>
+              <span class="pill">PAURANICVERSE • BOOK 1: JATAYU</span>
+              <h1 style="margin-top:6px;">${lang === 'hi' ? 'पौराणिकवर्स — जटायु: आकाश रक्षक' : 'PauranicVerse — Jatayu: The Sky Guardian'}</h1>
             </div>
             <div class="row">
               <span class="pill">🪶 ${save.featherShards}</span>

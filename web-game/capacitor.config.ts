@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.indianmythology.jatayuskyguardian',
-  appName: 'Jatayu: The Sky Guardian',
+  appId: 'com.pauranicverse.mythology3d',
+  appName: 'PauranicVerse',
   webDir: 'dist',
   server: {
     androidScheme: 'https'
