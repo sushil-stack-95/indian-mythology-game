@@ -7,56 +7,17 @@ import { AudioSynth } from './engine/AudioSynth';
 import { TwoInputControls } from './engine/Controls';
 import { HudSnapshot, WorldRenderer } from './engine/WorldRenderer';
 import { AdFormat, AdPlacementId, ChapterConfig, LanguageCode, SaveData } from './types/game';
+import { createDefaultSave, normalizeSave } from './save';
 
 const SAVE_KEY = 'jatayu_sky_guardian_save_v1';
 
-function createDefaultSave(): SaveData {
-  return {
-    unlockedChapterIndex: 1,
-    featherShards: 0,
-    collectedScrollIds: [],
-    selectedHeroId: 'jatayu_elder',
-    endlessBestScore: 0,
-    language: 'en',
-    invertY: false,
-    lastDailyClaimIso: null,
-    adFreeInterstitials: false
-  };
-}
-
-function loadSave(): SaveData {
+const loadSave = (): SaveData => {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return createDefaultSave();
-
-    const parsed = JSON.parse(raw) as Partial<SaveData>;
-    const defaults = createDefaultSave();
-    const unlockedChapterIndex = Number(parsed.unlockedChapterIndex);
-    const featherShards = Number(parsed.featherShards);
-    const endlessBestScore = Number(parsed.endlessBestScore);
-
-    return {
-      unlockedChapterIndex: Number.isFinite(unlockedChapterIndex)
-        ? Math.min(5, Math.max(1, Math.floor(unlockedChapterIndex)))
-        : defaults.unlockedChapterIndex,
-      featherShards: Number.isFinite(featherShards) ? Math.max(0, Math.floor(featherShards)) : 0,
-      collectedScrollIds: Array.isArray(parsed.collectedScrollIds)
-        ? [...new Set(parsed.collectedScrollIds.filter((id): id is string => typeof id === 'string'))]
-        : [],
-      selectedHeroId: typeof parsed.selectedHeroId === 'string' && parsed.selectedHeroId.length > 0
-        ? parsed.selectedHeroId
-        : defaults.selectedHeroId,
-      endlessBestScore: Number.isFinite(endlessBestScore) ? Math.max(0, Math.floor(endlessBestScore)) : 0,
-      language: parsed.language === 'hi' ? 'hi' : 'en',
-      invertY: parsed.invertY === true,
-      lastDailyClaimIso: typeof parsed.lastDailyClaimIso === 'string' ? parsed.lastDailyClaimIso : null,
-      adFreeInterstitials: parsed.adFreeInterstitials === true
-    };
+    return normalizeSave(localStorage.getItem(SAVE_KEY));
   } catch {
-    // Storage may be unavailable or contain malformed JSON; start with a safe default.
     return createDefaultSave();
   }
-}
+};
 
 function persistSave(save: SaveData): void {
   try {
