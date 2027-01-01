@@ -7,35 +7,24 @@ import { AudioSynth } from './engine/AudioSynth';
 import { TwoInputControls } from './engine/Controls';
 import { HudSnapshot, WorldRenderer } from './engine/WorldRenderer';
 import { AdFormat, AdPlacementId, ChapterConfig, LanguageCode, SaveData } from './types/game';
+import { createDefaultSave, normalizeSave } from './save';
 
 const SAVE_KEY = 'jatayu_sky_guardian_save_v1';
 
-function loadSave(): SaveData {
+const loadSave = (): SaveData => {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as SaveData;
-      parsed.unlockedChapterIndex = 5;
-      return parsed;
-    }
+    return normalizeSave(localStorage.getItem(SAVE_KEY));
   } catch {
-    // Ignore parse error
+    return createDefaultSave();
   }
-  return {
-    unlockedChapterIndex: 5,
-    featherShards: 0,
-    collectedScrollIds: [],
-    selectedHeroId: 'jatayu_elder',
-    endlessBestScore: 0,
-    language: 'en',
-    invertY: false,
-    lastDailyClaimIso: null,
-    adFreeInterstitials: false
-  };
-}
+};
 
 function persistSave(save: SaveData): void {
-  localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch {
+    // Keep the current session playable if browser storage is disabled or full.
+  }
 }
 
 type ScreenMode = 'menu' | 'heroes' | 'codex' | 'briefing' | 'playing' | 'paused' | 'victory' | 'defeat';
@@ -104,11 +93,13 @@ const showSimulatedAdModal = (
 
       const claimBtn = modal.querySelector('#ad-claim-btn') as HTMLButtonElement | null;
       claimBtn?.addEventListener('click', () => {
+        window.clearInterval(timer);
         modal.remove();
         resolve(true);
       });
       const skipBtn = modal.querySelector('#ad-skip-btn') as HTMLButtonElement | null;
       skipBtn?.addEventListener('click', () => {
+        window.clearInterval(timer);
         modal.remove();
         resolve(false);
       });
@@ -229,7 +220,7 @@ function renderUI(): void {
 
           <div class="grid">
             ${CHAPTERS.map((ch) => {
-              const unlocked = true;
+              const unlocked = ch.isEndless === true || ch.index <= save.unlockedChapterIndex;
               return `
                 <div class="tile ${unlocked ? '' : 'locked'}">
                   <div class="between">
@@ -748,9 +739,20 @@ function syncPlayingHud(snap: HudSnapshot): void {
 
 renderUI();
 
+// Browsers throttle animation frames in background tabs. Pause active gameplay when
+// the page is hidden so returning to the game never applies a huge physics delta.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && screen === 'playing') {
+    world.setPaused(true);
+    screen = 'paused';
+    renderUI();
+  }
+});
+
 let lastTime = performance.now();
 function loop(now: number): void {
-  const dt = (now - lastTime) / 1000;
+  // Clamp frame delta to keep physics stable after a slow frame or device hiccup.
+  const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.05);
   lastTime = now;
   const snap = world.update(dt);
   syncPlayingHud(snap);

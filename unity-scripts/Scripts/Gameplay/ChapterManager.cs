@@ -17,12 +17,19 @@ namespace JatayuSkyGuardian.Gameplay
         [Header("Scene References")]
         [SerializeField] private AvianFlightController playerFlight;
         [SerializeField] private AdPlacementManager adManager;
+        [SerializeField] private JatayuCutsceneDirector cutsceneDirector;
 
         private Vector3 _checkpointPos;
         private float _checkpointYaw;
         private float _playerHp = 100f;
         private float _maxHp = 100f;
         private bool _isEnded;
+
+        /// <summary>Raised once when the chapter's final encounter is completed.</summary>
+        public event System.Action ChapterCompleted;
+
+        public bool IsEnded => _isEnded;
+        public int ChapterIndex => chapterIndex;
 
         private void Start()
         {
@@ -32,6 +39,27 @@ namespace JatayuSkyGuardian.Gameplay
                 _checkpointYaw = playerFlight.transform.eulerAngles.y;
             }
             adManager?.ResetAttemptState();
+        }
+
+        public void StartChapterWithIntro(System.Action beginGameplay)
+        {
+            if (beginGameplay == null) return;
+            if (cutsceneDirector == null) { beginGameplay.Invoke(); return; }
+            cutsceneDirector.PlayChapterIntro(beginGameplay);
+        }
+
+        public void SkipChapterIntro()
+        {
+            cutsceneDirector?.SkipIntro();
+        }
+
+        /// <summary>Call when the final boss is defeated; unpauses gameplay and notifies progression/UI listeners.</summary>
+        public void CompleteBossEncounter()
+        {
+            if (_isEnded) return;
+            _isEnded = true;
+            Time.timeScale = 1f;
+            ChapterCompleted?.Invoke();
         }
 
         public void SaveCheckpoint(Vector3 position, float yawDeg)
@@ -85,7 +113,15 @@ namespace JatayuSkyGuardian.Gameplay
 
         public void RetryFromCheckpoint()
         {
-            adManager?.TryShowInterstitial(
+            // Gameplay must remain recoverable when ads are disabled or not configured.
+            if (adManager == null)
+            {
+                _playerHp = _maxHp;
+                ResetToCheckpointInternal();
+                return;
+            }
+
+            adManager.TryShowInterstitial(
                 AdPlacementId.I2_RetryCooldown,
                 chapterIndex,
                 chapterIndex,
@@ -98,8 +134,16 @@ namespace JatayuSkyGuardian.Gameplay
 
         public void GoToNextChapter(int nextChapterIndex, System.Action loadNextSceneCallback)
         {
+            if (loadNextSceneCallback == null) return;
+
             adManager?.ResetFailures();
-            adManager?.TryShowInterstitial(
+            if (adManager == null)
+            {
+                loadNextSceneCallback.Invoke();
+                return;
+            }
+
+            adManager.TryShowInterstitial(
                 AdPlacementId.I1_ChapterTransition,
                 chapterIndex,
                 nextChapterIndex,

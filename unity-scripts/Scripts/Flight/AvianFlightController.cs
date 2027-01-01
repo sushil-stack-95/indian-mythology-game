@@ -12,6 +12,7 @@ namespace JatayuSkyGuardian.Flight
         [SerializeField] private TwoInputFlightControls controls;
         [SerializeField] private Transform visualModelRoot;
         [SerializeField] private Animator animator;
+        [SerializeField] private JatayuAnimatorBridge animatorBridge;
 
         [Header("Playable Corridor Bounds")]
         [SerializeField] private float corridorHalfWidth = 95f;
@@ -52,6 +53,7 @@ namespace JatayuSkyGuardian.Flight
             if (animator != null && variant.animatorOverride != null)
             {
                 animator.runtimeAnimatorController = variant.animatorOverride;
+                if (animatorBridge != null) animatorBridge.SetAnimator(animator);
             }
             _flapCharges = variant.flightTuning != null ? variant.flightTuning.maxFlapCharges : 4;
         }
@@ -69,13 +71,17 @@ namespace JatayuSkyGuardian.Flight
                 : 20f;
             _rb.linearVelocity = transform.forward * cruise;
             _rb.angularVelocity = Vector3.zero;
-            _flapCharges = activeCharacter.flightTuning.maxFlapCharges;
+            // Checkpoint resets can happen before a character variant is assigned.
+            _flapCharges = activeCharacter != null && activeCharacter.flightTuning != null
+                ? activeCharacter.flightTuning.maxFlapCharges
+                : 4;
+            _flapRechargeTimer = 0f;
         }
 
         public void AddBoostImpulse(Vector3 worldDirection, float strength, bool refillFlap = false)
         {
             _rb.AddForce(worldDirection.normalized * strength, ForceMode.VelocityChange);
-            if (refillFlap && activeCharacter != null)
+            if (refillFlap && activeCharacter != null && activeCharacter.flightTuning != null)
             {
                 _flapCharges = Mathf.Min(activeCharacter.flightTuning.maxFlapCharges, _flapCharges + 1);
             }
@@ -109,7 +115,8 @@ namespace JatayuSkyGuardian.Flight
             {
                 _flapCharges--;
                 _rb.AddForce(transform.forward * (t.flapImpulse * 0.72f) + Vector3.up * (t.flapImpulse * 0.52f), ForceMode.VelocityChange);
-                if (animator != null) animator.SetTrigger("Flap");
+                if (animatorBridge != null) animatorBridge.TriggerFlap();
+                else if (animator != null) animator.SetTrigger("Flap");
             }
 
             // 2. Pitch, Roll & Bank-to-Turn Coupling
@@ -221,7 +228,11 @@ namespace JatayuSkyGuardian.Flight
                 _pitchDeg = Mathf.Min(_pitchDeg, -8f);
             }
 
-            if (animator != null)
+            if (animatorBridge != null)
+            {
+                animatorBridge.SetFlightState(ForwardSpeed, !IsDiving && ForwardSpeed >= t.vMin, IsDiving);
+            }
+            else if (animator != null)
             {
                 animator.SetBool("IsDiving", IsDiving);
                 animator.SetFloat("ForwardSpeed", ForwardSpeed);
