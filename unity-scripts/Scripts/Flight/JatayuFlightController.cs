@@ -16,6 +16,7 @@ namespace JatayuSkyGuardian.Flight
         [SerializeField] private CharacterVariantSO activeCharacter;
         [SerializeField] private DualThumbMobileInput mobileInput;
         [SerializeField] private Animator animator;
+        [SerializeField] private JatayuAnimatorBridge animatorBridge;
         [SerializeField] private Transform visualModelRoot;
 
         [Header("Default Flight Envelope (Used if no CharacterVariantSO assigned)")]
@@ -138,6 +139,7 @@ namespace JatayuSkyGuardian.Flight
             if (animator != null && variant.animatorOverride != null)
             {
                 animator.runtimeAnimatorController = variant.animatorOverride;
+                if (animatorBridge != null) animatorBridge.SetAnimator(animator);
             }
             if (variant.flightTuning != null)
             {
@@ -213,10 +215,8 @@ namespace JatayuSkyGuardian.Flight
             Vector3 impulse = transform.forward * flapForwardImpulse + Vector3.up * flapUpwardImpulse;
             _rb.AddForce(impulse, ForceMode.VelocityChange);
 
-            if (animator != null)
-            {
-                animator.SetTrigger(FlapTriggerHash);
-            }
+            if (animatorBridge != null) animatorBridge.TriggerFlap();
+            else if (animator != null) animator.SetTrigger(FlapTriggerHash);
         }
 
         public void HandleGlideBoost()
@@ -401,8 +401,13 @@ namespace JatayuSkyGuardian.Flight
 
         private void UpdateAnimatorHooks()
         {
-            if (animator == null) return;
+            if (animatorBridge != null)
+            {
+                animatorBridge.SetFlightState(ForwardSpeed, IsGliding, IsDiving);
+                return;
+            }
 
+            if (animator == null) return;
             animator.SetFloat(SpeedHash, ForwardSpeed);
             animator.SetBool(IsGlidingHash, IsGliding);
             animator.SetBool(IsDivingHash, IsDiving);
