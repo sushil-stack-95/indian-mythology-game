@@ -15,14 +15,17 @@ function loadSave(): SaveData {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as SaveData;
-      parsed.unlockedChapterIndex = 5;
+      // Keep saved progression, but reject invalid values from corrupted/older saves.
+      parsed.unlockedChapterIndex = Number.isFinite(parsed.unlockedChapterIndex)
+        ? Math.min(5, Math.max(1, Math.floor(parsed.unlockedChapterIndex)))
+        : 1;
       return parsed;
     }
   } catch {
     // Ignore parse error
   }
   return {
-    unlockedChapterIndex: 5,
+    unlockedChapterIndex: 1,
     featherShards: 0,
     collectedScrollIds: [],
     selectedHeroId: 'jatayu_elder',
@@ -229,7 +232,7 @@ function renderUI(): void {
 
           <div class="grid">
             ${CHAPTERS.map((ch) => {
-              const unlocked = true;
+              const unlocked = ch.isEndless === true || ch.index <= save.unlockedChapterIndex;
               return `
                 <div class="tile ${unlocked ? '' : 'locked'}">
                   <div class="between">
