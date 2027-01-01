@@ -47,6 +47,7 @@ export interface CharacterVisuals {
   eyeHex: number;
   trailHex: number;
   hasBronzeArmor: boolean;
+  hasRoyalRegalia: boolean;
   hasBattleScars: boolean;
   hasSolarAura: boolean;
 }
