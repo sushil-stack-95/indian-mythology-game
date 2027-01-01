@@ -16,7 +16,7 @@ export const CHARACTER_REGISTRY: Record<string, CharacterConfig> = {
     meshBuilderId: 'avian_rig',
     abilities: ['sky_dash', 'sun_dive'],
     visuals: {
-      scale: 1.45,
+      scale: 0.78,
       primaryFeatherHex: 0x9b6432,
       secondaryFeatherHex: 0xc98a4b,
       tipFeatherHex: 0xf4d29c,
