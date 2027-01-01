@@ -58,6 +58,16 @@ namespace JatayuSkyGuardian.Flight
                 targetAnimator.SetTrigger(FlapHash);
         }
 
+        public void TriggerAttack() { TriggerIfAvailable(Animator.StringToHash("Attack")); }
+        public void TriggerWingGust() { TriggerIfAvailable(Animator.StringToHash("WingGust")); }
+        public void TriggerTakeoff() { TriggerIfAvailable(Animator.StringToHash("Takeoff")); }
+        public void TriggerLanding() { TriggerIfAvailable(Animator.StringToHash("Landing")); }
+
+        private void TriggerIfAvailable(int hash)
+        {
+            if (targetAnimator != null && _triggerParameters.Contains(hash)) targetAnimator.SetTrigger(hash);
+        }
+
         private void RefreshParameterCache()
         {
             _floatParameters.Clear();
