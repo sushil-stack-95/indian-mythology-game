@@ -205,7 +205,55 @@ export function buildCharacterRig(config: CharacterConfig, trailParent: THREE.Ob
 
   root.add(modelWrapper);
 
-  // Royal Ramayana regalia: lightweight procedural meshes attached to the live bird rig.
+  // Add a broad, readable feather silhouette around the animated GLB wings.
+  // The source Parrot mesh is intentionally small and its flap is hard to read
+  // from the chase camera; these attached feather layers make Jatayu read as
+  // a large mythic eagle without replacing the source animation or flight rig.
+  const wingPivots: Array<{ group: THREE.Group; side: number }> = [];
+  const wingFeatherMat = new THREE.MeshStandardMaterial({
+    color: v.primaryFeatherHex,
+    roughness: 0.76,
+    metalness: 0.025,
+    side: THREE.DoubleSide
+  });
+  const wingUnderMat = new THREE.MeshStandardMaterial({
+    color: v.secondaryFeatherHex,
+    roughness: 0.82,
+    side: THREE.DoubleSide
+  });
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Group();
+    wing.position.set(side * 0.28, 0.08, 0.12);
+    wing.scale.x = side;
+    const silhouette = new THREE.Shape();
+    silhouette.moveTo(0, 0);
+    silhouette.quadraticCurveTo(0.95, -0.08, 2.12, 0.22);
+    silhouette.quadraticCurveTo(1.88, 0.58, 1.42, 0.78);
+    silhouette.quadraticCurveTo(0.78, 0.66, 0.22, 0.42);
+    silhouette.closePath();
+    const panel = new THREE.Mesh(new THREE.ShapeGeometry(silhouette, 10), wingUnderMat);
+    panel.rotation.x = Math.PI / 2;
+    panel.position.y = -0.035;
+    wing.add(panel);
+
+    for (let i = 0; i < 7; i++) {
+      const length = 0.78 + (6 - i) * 0.075;
+      const feather = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.075 + (i % 2) * 0.012, length, 4, 7),
+        i < 3 ? wingFeatherMat : wingUnderMat
+      );
+      feather.rotation.z = -Math.PI / 2;
+      feather.rotation.x = 0.12;
+      feather.position.set(0.48 + i * 0.19, -0.015, 0.08 + i * 0.105);
+      feather.scale.set(1, 1, 0.72);
+      wing.add(feather);
+    }
+    root.add(wing);
+    wingPivots.push({ group: wing, side });
+  }
+  let wingFlapPhase = 0;
+
+  // Royal Ramayana regalia: lightweight procedural meshes attached to the live bird rig. lightweight procedural meshes attached to the live bird rig.
   // This is deliberately built in Three.js so the web build does not depend on Unity-only assets.
   if (v.hasRoyalRegalia) {
     const gold = new THREE.MeshStandardMaterial({
@@ -448,6 +496,11 @@ export function buildCharacterRig(config: CharacterConfig, trailParent: THREE.Ob
     _rollDeg: number,
     solarCharge: number
   ) => {
+    wingFlapPhase += dt * (isFlapping ? 10.5 : isDiving ? 1.8 : 3.0);
+    const wingAmplitude = isFlapping ? 0.48 : isDiving ? 0.08 : 0.16;
+    for (const { group, side } of wingPivots) {
+      group.rotation.z = side * Math.sin(wingFlapPhase) * wingAmplitude;
+    }
     if (mixer && wingAction) {
       if (isFlapping) {
         wingAction.timeScale = 2.6;
