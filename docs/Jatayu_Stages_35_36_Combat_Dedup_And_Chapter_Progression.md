@@ -16,7 +16,7 @@ Added `ChapterProgressionTracker` and exposed `ChapterManager.ChapterIndex`.
 5. The tracker stores the highest unlocked chapter in PlayerPrefs under `Jatayu.HighestUnlockedChapter`. First launch defaults to chapter 1.
 6. `ResetProgressForDevelopment()` is a development-only reset hook; do not expose it in production UI.
 
-When ChapterManager raises `ChapterCompleted`, the tracker unlocks the following chapter and saves the highest unlocked index locally. Existing progression is never downgraded.
+When ChapterManager raises `ChapterCompleted`, the tracker unlocks the following chapter and saves the highest unlocked index locally. Existing progression is never downgraded. Endless mode (`chapterIndex = 0`) is explicitly ignored and does not unlock campaign chapters.
 
 ## Scope and limitations
 - This is local-device progression, not cloud save or cross-device sync.
