@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace JatayuSkyGuardian.Flight
@@ -37,11 +38,12 @@ namespace JatayuSkyGuardian.Flight
             animatorBridge?.TriggerAttack();
             Vector3 origin = attackOrigin != null ? attackOrigin.position : transform.position;
             Collider[] hits = Physics.OverlapSphere(origin + transform.forward * strikeRange, strikeRadius, targetLayers, QueryTriggerInteraction.Ignore);
+            var damagedTargets = new HashSet<IDamageable>();
             foreach (Collider hit in hits)
             {
                 if (hit.transform.root == transform.root) continue;
                 IDamageable target = hit.GetComponentInParent<IDamageable>();
-                target?.TakeDamage(strikeDamage);
+                if (target != null && damagedTargets.Add(target)) target.TakeDamage(strikeDamage);
             }
             return true;
         }
@@ -51,17 +53,19 @@ namespace JatayuSkyGuardian.Flight
             gustTimer = gustCooldown;
             animatorBridge?.TriggerWingGust();
             Collider[] hits = Physics.OverlapSphere(transform.position + transform.forward * 2f, gustRadius, targetLayers, QueryTriggerInteraction.Ignore);
+            var affectedBodies = new HashSet<Rigidbody>();
+            var damagedTargets = new HashSet<IDamageable>();
             foreach (Collider hit in hits)
             {
                 if (hit.transform.root == transform.root) continue;
                 Rigidbody body = hit.attachedRigidbody;
-                if (body != null)
+                if (body != null && affectedBodies.Add(body))
                 {
                     Vector3 direction = (hit.bounds.center - transform.position).normalized;
                     body.AddForce((direction + Vector3.up * 0.35f) * gustForce, ForceMode.Impulse);
                 }
                 IDamageable target = hit.GetComponentInParent<IDamageable>();
-                target?.TakeDamage(strikeDamage * 0.35f);
+                if (target != null && damagedTargets.Add(target)) target.TakeDamage(strikeDamage * 0.35f);
             }
             return true;
         }
