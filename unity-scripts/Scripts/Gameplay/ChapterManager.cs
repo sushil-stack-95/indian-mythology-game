@@ -85,7 +85,15 @@ namespace JatayuSkyGuardian.Gameplay
 
         public void RetryFromCheckpoint()
         {
-            adManager?.TryShowInterstitial(
+            // Gameplay must remain recoverable when ads are disabled or not configured.
+            if (adManager == null)
+            {
+                _playerHp = _maxHp;
+                ResetToCheckpointInternal();
+                return;
+            }
+
+            adManager.TryShowInterstitial(
                 AdPlacementId.I2_RetryCooldown,
                 chapterIndex,
                 chapterIndex,
@@ -98,8 +106,16 @@ namespace JatayuSkyGuardian.Gameplay
 
         public void GoToNextChapter(int nextChapterIndex, System.Action loadNextSceneCallback)
         {
+            if (loadNextSceneCallback == null) return;
+
             adManager?.ResetFailures();
-            adManager?.TryShowInterstitial(
+            if (adManager == null)
+            {
+                loadNextSceneCallback.Invoke();
+                return;
+            }
+
+            adManager.TryShowInterstitial(
                 AdPlacementId.I1_ChapterTransition,
                 chapterIndex,
                 nextChapterIndex,
