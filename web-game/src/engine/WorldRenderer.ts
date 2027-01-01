@@ -115,6 +115,8 @@ export class WorldRenderer {
   private bloomPass: UnrealBloomPass;
   private pmremGenerator: THREE.PMREMGenerator;
   private defaultEnvTex: THREE.Texture;
+  // Keep the generated PMREM target so it can be disposed when chapters change.
+  private chapterEnvTarget: THREE.WebGLRenderTarget | null = null;
   private sky: Sky;
   private sunLight: THREE.DirectionalLight;
   private rimLight: THREE.DirectionalLight;
@@ -492,12 +494,18 @@ export class WorldRenderer {
     const useDawnHdr =
       chapter.biome === 'surya_sky' || chapter.biome === 'storm_ravine' || chapter.biome === 'moksha_grove';
     const hdrTex = useDawnHdr ? assets.hdrDawn : assets.hdrDay;
+    // PMREM conversion allocates GPU render targets. Release the previous chapter's
+    // target before creating another one to avoid accumulating GPU memory on replay.
+    this.chapterEnvTarget?.dispose();
+    this.chapterEnvTarget = null;
+
     if (hdrTex) {
       this.sky.visible = false;
       this.scene.background = hdrTex;
       this.scene.backgroundBlurriness = 0.015;
       this.scene.backgroundIntensity = chapter.biome === 'storm_ravine' ? 0.35 : 0.92;
-      this.scene.environment = this.pmremGenerator.fromEquirectangular(hdrTex).texture;
+      this.chapterEnvTarget = this.pmremGenerator.fromEquirectangular(hdrTex);
+      this.scene.environment = this.chapterEnvTarget.texture;
       this.scene.environmentIntensity = chapter.biome === 'storm_ravine' ? 0.45 : 0.78;
     } else {
       this.sky.visible = true;
