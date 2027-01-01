@@ -15,11 +15,13 @@ namespace JatayuSkyGuardian.Gameplay
         [SerializeField] private bool pauseGameplayDuringIntro = true;
         private Coroutine routine;
         private bool isPlaying;
+        private Action pendingCompletion;
         public bool IsPlaying => isPlaying;
 
         public void PlayChapterIntro(Action onComplete = null)
         {
             if (routine != null) StopCoroutine(routine);
+            pendingCompletion = onComplete;
             routine = StartCoroutine(PlayRoutine(onComplete));
         }
         public void SkipIntro()
@@ -29,6 +31,9 @@ namespace JatayuSkyGuardian.Gameplay
             routine = null;
             isPlaying = false;
             if (pauseGameplayDuringIntro) Time.timeScale = 1f;
+            Action callback = pendingCompletion;
+            pendingCompletion = null;
+            callback?.Invoke();
         }
         private IEnumerator PlayRoutine(Action onComplete)
         {
@@ -60,12 +65,14 @@ namespace JatayuSkyGuardian.Gameplay
             if (pauseGameplayDuringIntro) Time.timeScale = previousScale <= 0f ? 1f : previousScale;
             isPlaying = false;
             routine = null;
+            pendingCompletion = null;
             onComplete?.Invoke();
         }
         private void OnDisable()
         {
             if (routine != null) StopCoroutine(routine);
             routine = null;
+            pendingCompletion = null;
             if (pauseGameplayDuringIntro && isPlaying) Time.timeScale = 1f;
             isPlaying = false;
         }
