@@ -54,7 +54,7 @@ export function getTerrainHeightAt(x: number, z: number, biome: ChapterBiome): n
 export function buildTerrainAndRiver(biome: ChapterBiome): {
   terrain: THREE.Mesh;
   river: THREE.Mesh | null;
-  waterNormal: THREE.CanvasTexture;
+  waterNormal: THREE.Texture;
 } {
   const width = 1200;
   const depth = 2200;
@@ -384,21 +384,22 @@ export function buildThermalUpdraft(height: number, radius: number): THREE.Group
   const helixMat = new THREE.MeshBasicMaterial({
     color: 0xffdf78,
     transparent: true,
-    opacity: 0.42,
-    blending: THREE.AdditiveBlending
+    opacity: 0.24,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
   });
 
   for (let strand = 0; strand < 2; strand++) {
     const pts: THREE.Vector3[] = [];
     const phase = strand * Math.PI;
-    for (let i = 0; i <= 28; i++) {
-      const t = i / 28;
+    for (let i = 0; i <= 72; i++) {
+      const t = i / 72;
       const angle = t * Math.PI * 6 + phase;
-      const r = radius * (0.65 + Math.sin(t * Math.PI) * 0.25);
+      const r = radius * (0.68 + Math.sin(t * Math.PI) * 0.22);
       pts.push(new THREE.Vector3(Math.cos(angle) * r, (t - 0.5) * height, Math.sin(angle) * r));
     }
     const curve = new THREE.CatmullRomCurve3(pts);
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.28, 6, false), helixMat);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, 0.15, 8, false), helixMat);
     group.add(tube);
   }
 

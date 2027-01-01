@@ -4,7 +4,7 @@ export type AgeStage = 'young' | 'youth' | 'adult' | 'elder' | 'custom_hero';
 
 export type AbilityId = 'sky_dash' | 'sun_dive' | 'wing_gust' | 'talon_strike';
 
-export type CameraPreset = 'chase' | 'dive_wing' | 'side_story' | 'boss_lockon' | 'moksha';
+export type CameraPreset = 'chase' | 'dive_wing' | 'side_story' | 'boss_lockon' | 'moksha' | 'closeup';
 
 export type ChapterBiome =
   | 'mountain_canyon'

@@ -6,7 +6,8 @@ import { AssetLoader } from './engine/AssetLoader';
 import { AudioSynth } from './engine/AudioSynth';
 import { TwoInputControls } from './engine/Controls';
 import { HudSnapshot, WorldRenderer } from './engine/WorldRenderer';
-import { AdFormat, AdPlacementId, ChapterConfig, LanguageCode, SaveData } from './types/game';
+import { JatayuAnimState } from './engine/JatayuAnimations';
+import { AdFormat, AdPlacementId, CameraPreset, ChapterConfig, LanguageCode, SaveData } from './types/game';
 import { createDefaultSave, normalizeSave } from './save';
 
 const SAVE_KEY = 'jatayu_sky_guardian_save_v1';
@@ -153,8 +154,98 @@ const world = new WorldRenderer(canvas, controls, audio, {
 });
 
 // Preload real GLB models, HDRI skyboxes & photogrammetry PBR maps, then start menu preview
+interface PauranicDebugHandle {
+  showView: (opts: {
+    chapterIndex?: number;
+    characterId?: string;
+    anim?: JatayuAnimState | null;
+    cameraPreset?: CameraPreset | null;
+    hideUi?: boolean;
+    showHud?: boolean;
+    dialogue?: { speaker: string; line: string } | null;
+    paused?: boolean;
+  }) => Promise<ReturnType<WorldRenderer['getDebugMetrics']>>;
+  getMetrics: () => ReturnType<WorldRenderer['getDebugMetrics']>;
+}
+
+const pauranicDebug: PauranicDebugHandle = {
+  showView: async (opts) => {
+    await AssetLoader.preloadAll();
+    const ch = getChapterByIndex(opts.chapterIndex ?? 1);
+    const char = getCharacter(opts.characterId ?? 'jatayu_adult');
+    currentChapter = ch;
+    world.startChapter(ch, char, save.collectedScrollIds, save.language);
+    if (opts.showHud) {
+      screen = 'playing';
+      renderUI();
+    } else if (opts.hideUi) {
+      uiLayer.innerHTML = '';
+    }
+    world.setDebugState({
+      anim: opts.anim ?? null,
+      cameraPreset: opts.cameraPreset ?? null,
+      dialogue: opts.dialogue ?? null,
+      snapCamera: true
+    });
+    if (opts.paused !== undefined) {
+      world.setPaused(opts.paused);
+    }
+    world.update(0.016);
+    world.update(0.016);
+    return world.getDebugMetrics();
+  },
+  getMetrics: () => world.getDebugMetrics()
+};
+
+(window as unknown as { __pauranicDebug?: PauranicDebugHandle }).__pauranicDebug = pauranicDebug;
+
+const showcaseMode = new URLSearchParams(window.location.search).get('showcase');
+
 void AssetLoader.preloadAll().then(() => {
-  world.startChapter(CHAPTERS[0], getCharacter('jatayu_young'), save.collectedScrollIds, save.language);
+  if (showcaseMode) {
+    const map: Record<
+      string,
+      {
+        chapterIndex?: number;
+        characterId?: string;
+        anim: JatayuAnimState;
+        cameraPreset: CameraPreset;
+        showHud?: boolean;
+        dialogue?: { speaker: string; line: string } | null;
+      }
+    > = {
+      idle: { chapterIndex: 1, characterId: 'jatayu_adult', anim: 'idle', cameraPreset: 'chase' },
+      closeup: { chapterIndex: 1, characterId: 'jatayu_adult', anim: 'idle', cameraPreset: 'closeup' },
+      flight: { chapterIndex: 1, characterId: 'jatayu_young', anim: 'flying', cameraPreset: 'chase', showHud: true },
+      flap: { chapterIndex: 1, characterId: 'jatayu_adult', anim: 'flap', cameraPreset: 'chase' },
+      glide: { chapterIndex: 1, characterId: 'jatayu_adult', anim: 'glide', cameraPreset: 'chase' },
+      dive: { chapterIndex: 2, characterId: 'jatayu_adult', anim: 'dive', cameraPreset: 'dive_wing' },
+      sampati: {
+        chapterIndex: 1,
+        characterId: 'jatayu_young',
+        anim: 'flying',
+        cameraPreset: 'side_story',
+        showHud: true,
+        dialogue: { speaker: 'Sampati', line: 'Chhote! Hawa se ladna nahi, uske saath behna seekh!' }
+      }
+    };
+    const cfg = map[showcaseMode] ?? map.idle;
+    void pauranicDebug.showView({
+      ...cfg,
+      hideUi: !cfg.showHud,
+      paused: true
+    }).then((metrics) => {
+      const badge = document.createElement('div');
+      badge.id = 'showcase-metrics';
+      badge.style.cssText =
+        'position:fixed;bottom:38px;left:12px;z-index:999;padding:4px 8px;border-radius:6px;background:rgba(14,10,6,0.75);color:#ffe4a3;font:12px/1.4 monospace;pointer-events:none;';
+      badge.textContent = `VIEW:${showcaseMode} | anim:${metrics.animState} | cam:${metrics.cameraPreset} | bones:${metrics.boneCount} | regalia:${metrics.regaliaCount} | draws:${metrics.drawCallMeshCount} | vpH:${Math.round(metrics.viewportHeightFraction * 100)}% | sampati:${metrics.hasSampati}`;
+      document.body.appendChild(badge);
+    });
+    return;
+  }
+  world.startChapter(CHAPTERS[0], getCharacter('jatayu_adult'), save.collectedScrollIds, save.language);
+  world.setDebugState({ anim: 'idle', cameraPreset: 'chase', snapCamera: true });
   world.setPaused(true);
 });
 

@@ -8,6 +8,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { CameraPreset, ChapterConfig, CharacterConfig, KathaScrollDef } from '../types/game';
 import { AssetLoader } from './AssetLoader';
 import { ArticulatedAvianRig, buildCharacterRig } from './CharacterMeshBuilder';
+import { JatayuAnimState } from './JatayuAnimations';
 import { FlightPhysics } from './FlightPhysics';
 import { SmartActionEvent, TwoInputControls } from './Controls';
 import { AudioSynth } from './AudioSynth';
@@ -145,7 +146,7 @@ export class WorldRenderer {
   private requirementWarningTimer = 0;
   private requirementWarningText: string | null = null;
   private mokshaOutroTimer = 0;
-  private waterNormalTex: THREE.CanvasTexture | null = null;
+  private waterNormalTex: THREE.Texture | null = null;
 
   private rings: RingEntity[] = [];
   private thermals: ThermalEntity[] = [];
@@ -194,6 +195,8 @@ export class WorldRenderer {
   private cameraPreset: CameraPreset = 'chase';
   private cameraLookAt = new THREE.Vector3();
   private camPosCurrent = new THREE.Vector3(0, 28, 12);
+  private debugAnimOverride: JatayuAnimState | null = null;
+  private debugCameraOverride: CameraPreset | null = null;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -261,8 +264,8 @@ export class WorldRenderer {
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.16, // crisp selective bloom without washing out daylight sky
-      0.35,
+      0.14, // subtle selective bloom that preserves crisp feather & gold PBR detail
+      0.32,
       0.94
     );
     this.composer.addPass(this.bloomPass);
@@ -308,6 +311,75 @@ export class WorldRenderer {
   public setPaused(paused: boolean): void {
     this.paused = paused;
     this.audio.updateWind(0, !paused && this.running);
+  }
+
+  public setDebugState(opts: {
+    anim?: JatayuAnimState | null;
+    cameraPreset?: CameraPreset | null;
+    dialogue?: { speaker: string; line: string } | null;
+    snapCamera?: boolean;
+  }): void {
+    if (opts.anim !== undefined) {
+      this.debugAnimOverride = opts.anim;
+      if (this.playerRig && opts.anim) {
+        const phaseMap: Partial<Record<JatayuAnimState, number>> = {
+          idle: 0.8,
+          flap: 0.34,
+          glide: 1.0,
+          dive: 0.4,
+          flying: 0.35
+        };
+        this.playerRig.jatayuRig.animController.forceState(opts.anim, phaseMap[opts.anim] ?? 0.25);
+        this.playerRig.resetTrails(this.physics.state.position);
+      }
+    }
+    if (opts.cameraPreset !== undefined) {
+      this.debugCameraOverride = opts.cameraPreset;
+      if (opts.snapCamera) {
+        this.updateCamera(1.0, opts.anim === 'dive');
+        this.composer.render();
+      }
+    }
+    if (opts.dialogue !== undefined) {
+      this.activeDialogue = opts.dialogue;
+      this.activeDialogueTimer = opts.dialogue ? 999 : 0;
+    }
+  }
+
+  public getDebugMetrics(): {
+    animState: JatayuAnimState | null;
+    cameraPreset: CameraPreset;
+    boneCount: number;
+    regaliaCount: number;
+    drawCallMeshCount: number;
+    viewportHeightFraction: number;
+    hasSampati: boolean;
+    playerPos: [number, number, number];
+    cameraPos: [number, number, number];
+  } {
+    let viewportHeightFraction = 0;
+    if (this.playerRig) {
+      const box = new THREE.Box3().setFromObject(this.playerRig.root);
+      const minProj = box.min.clone().project(this.camera);
+      const maxProj = box.max.clone().project(this.camera);
+      viewportHeightFraction = Math.abs(maxProj.y - minProj.y) * 0.5;
+    }
+    const ps = this.physics.state.position;
+    return {
+      animState: this.playerRig ? this.playerRig.getCurrentAnimState() : null,
+      cameraPreset: this.debugCameraOverride ?? this.cameraPreset,
+      boneCount: this.playerRig ? this.playerRig.jatayuRig.skeleton.bones.length : 0,
+      regaliaCount: this.playerRig ? this.playerRig.jatayuRig.regaliaObjects.length : 0,
+      drawCallMeshCount: this.playerRig ? this.playerRig.jatayuRig.drawCallMeshCount : 0,
+      viewportHeightFraction: Number(viewportHeightFraction.toFixed(3)),
+      hasSampati: Boolean(this.sampatiRig),
+      playerPos: [Number(ps.x.toFixed(2)), Number(ps.y.toFixed(2)), Number(ps.z.toFixed(2))],
+      cameraPos: [
+        Number(this.camera.position.x.toFixed(2)),
+        Number(this.camera.position.y.toFixed(2)),
+        Number(this.camera.position.z.toFixed(2))
+      ]
+    };
   }
 
   public activateScrollHint(): void {
@@ -410,6 +482,7 @@ export class WorldRenderer {
     this.playerRig = buildCharacterRig(character, this.worldGroup);
     this.playerRig.root.position.copy(startPos);
     this.playerRig.resetTrails(startPos);
+    this.playerRig.triggerAction('takeoff');
     this.worldGroup.add(this.playerRig.root);
 
     this.configureSkyAndLighting(chapter);
@@ -525,6 +598,8 @@ export class WorldRenderer {
     this.vfx.clear();
     this.hitstopTimer = 0;
     this.cameraShake = 0;
+    this.playerRig?.dispose();
+    this.sampatiRig?.dispose();
     while (this.worldGroup.children.length > 0) {
       this.worldGroup.remove(this.worldGroup.children[0]);
     }
@@ -895,6 +970,7 @@ export class WorldRenderer {
       if (ev.type === 'tap') {
         if (this.chapter.hasCombat && this.hasIncomingThreat()) {
           this.audio.playWingGust();
+          this.playerRig?.triggerAction('combat');
           this.vfx.spawnShockwave(playerPos, new THREE.Vector3(0, 0, -1), 0x7df9ff, 14);
           this.cameraShake = Math.max(this.cameraShake, 0.35);
           for (const proj of this.projectiles) {
@@ -914,6 +990,7 @@ export class WorldRenderer {
         const target = this.findLockTarget();
         if (this.chapter.hasCombat && target) {
           this.audio.playTalonStrike();
+          this.playerRig?.triggerAction('combat');
           const dir = target.pos.clone().sub(playerPos).normalize();
           this.physics.addBoostImpulse(dir, 22, true);
           this.vfx.spawnSparkBurst(target.pos, 0xffaa33, 22, 26);
@@ -1018,6 +1095,7 @@ export class WorldRenderer {
     if (this.running && !this.paused && this.chapter && this.character && this.playerRig) {
       if (this.mokshaOutroTimer > 0) {
         this.mokshaOutroTimer -= safeDt;
+        this.playerRig.updateAnimation(safeDt, false, false, 8, 0, 0, 'landing');
         this.vfx.update(safeDt, this.physics.state.position, this.physics.state.velocity, 8, false, false);
         this.updateCamera(safeDt, false);
         this.composer.render();
@@ -1063,7 +1141,8 @@ export class WorldRenderer {
         input.isDiving,
         ps.forwardSpeed,
         ps.rollDeg,
-        ps.solarCharge
+        ps.solarCharge,
+        this.debugAnimOverride ?? undefined
       );
 
       // Keep shadow frustum anchored around player for crisp shadows everywhere
@@ -1112,11 +1191,15 @@ export class WorldRenderer {
       }
 
       if (this.sampatiRig) {
-        const sampatiTarget = new THREE.Vector3(
-          Math.sin(nowSec) * 8 + 9,
-          ps.position.y + 4,
-          ps.position.z - 22
-        );
+        const activePreset = this.debugCameraOverride ?? this.cameraPreset;
+        const sampatiTarget =
+          activePreset === 'side_story'
+            ? new THREE.Vector3(
+                ps.position.x + Math.sin(nowSec * 0.8) * 0.9 + 5.2,
+                ps.position.y + 1.35,
+                ps.position.z - 8.2
+              )
+            : new THREE.Vector3(Math.sin(nowSec) * 8 + 9, ps.position.y + 4, ps.position.z - 22);
         this.sampatiRig.root.position.lerp(sampatiTarget, safeDt * 3);
         this.sampatiRig.updateAnimation(safeDt, false, false, ps.forwardSpeed, 0, 0);
       }
@@ -1270,6 +1353,7 @@ export class WorldRenderer {
           if (this.ringsPassed >= minRings && this.scoutsDefeated >= minScouts) {
             if (this.chapter.index === 5) {
               // Play Shri Ram's Moksha blessing & golden burst before showing Victory modal
+              this.playerRig.triggerAction('landing');
               this.triggerDialogueByProgress(0.96);
               this.vfx.spawnSparkBurst(this.finishPos, 0xffe484, 36, 14);
               this.mokshaOutroTimer = 3.8;
@@ -1300,6 +1384,33 @@ export class WorldRenderer {
       );
 
       this.updateCamera(safeDt, input.isDiving);
+    } else if (this.playerRig) {
+      // Keep idle/preview animations & showcase camera smoothly active when paused
+      const ps = this.physics.state;
+      const previewAnim: JatayuAnimState = this.debugAnimOverride ?? 'idle';
+      this.playerRig.updateAnimation(
+        safeDt,
+        previewAnim === 'flap',
+        previewAnim === 'dive',
+        previewAnim === 'flying' || previewAnim === 'glide' ? 24 : 0,
+        0,
+        previewAnim === 'dive' ? 0.85 : 0,
+        previewAnim
+      );
+      if (this.sampatiRig) {
+        const activePreset = this.debugCameraOverride ?? this.cameraPreset;
+        if (activePreset === 'side_story') {
+          this.sampatiRig.root.position.set(
+            ps.position.x + Math.sin(nowSec * 0.8) * 0.7 + 4.8,
+            ps.position.y + 1.2,
+            ps.position.z - 7.8
+          );
+        }
+        this.sampatiRig.updateAnimation(safeDt, false, false, 18, 0, 0);
+      }
+      this.sunLight.position.copy(ps.position).addScaledVector(this.sunPosition, 160);
+      this.sunLight.target.position.copy(ps.position).add(new THREE.Vector3(0, 0, -10));
+      this.updateCamera(safeDt, previewAnim === 'dive');
     }
 
     this.composer.render();
@@ -1408,31 +1519,42 @@ export class WorldRenderer {
 
   private updateCamera(dt: number, isDiving: boolean): void {
     const ps = this.physics.state;
-    const preset: CameraPreset = isDiving && this.cameraPreset === 'chase' ? 'dive_wing' : this.cameraPreset;
+    const basePreset = this.debugCameraOverride ?? this.cameraPreset;
+    const preset: CameraPreset = isDiving && basePreset === 'chase' ? 'dive_wing' : basePreset;
 
     const quat = new THREE.Quaternion();
     this.physics.getOrientationQuaternion(quat);
 
-    let localOffset = new THREE.Vector3(0, 2.3, 8.8);
-    let targetFov = 62 + Math.max(0, ps.forwardSpeed - 18) * 0.65;
+    // Calibrate chase framing so Jatayu occupies ~20–30% viewport height across scales
+    const charScale = this.character?.visuals.scale ?? 1.0;
+    const camScale = 0.75 + 0.25 * charScale;
+
+    let localOffset = new THREE.Vector3(0, 1.38 * camScale, 5.05 * camScale);
+    let lookOffset = new THREE.Vector3(0, 0.55, -14);
+    let targetFov = 58 + Math.max(0, ps.forwardSpeed - 18) * 0.55;
 
     if (preset === 'dive_wing') {
-      localOffset = new THREE.Vector3(1.5, 1.25, 5.1);
-      targetFov = 84;
+      localOffset = new THREE.Vector3(1.05 * camScale, 0.95 * camScale, 4.55 * camScale);
+      lookOffset = new THREE.Vector3(0, 0.25, -16);
+      targetFov = 80;
     } else if (preset === 'side_story') {
-      localOffset = new THREE.Vector3(8.5, 1.8, 3.8);
-      targetFov = 60;
+      localOffset = new THREE.Vector3(-4.6, 1.45, 4.65);
+      targetFov = 56;
     } else if (preset === 'boss_lockon' && this.bossGroup) {
-      localOffset = new THREE.Vector3(0, 3.2, 11.5);
-      targetFov = 68;
+      localOffset = new THREE.Vector3(0, 2.2 * camScale, 7.6 * camScale);
+      targetFov = 66;
     } else if (preset === 'moksha') {
-      localOffset = new THREE.Vector3(0, 2.8, 10.0);
-      targetFov = 58;
+      localOffset = new THREE.Vector3(0, 1.95 * camScale, 7.0 * camScale);
+      targetFov = 56;
+    } else if (preset === 'closeup') {
+      localOffset = new THREE.Vector3(1.85 * charScale, 0.75 * charScale, -2.55 * charScale);
+      lookOffset = new THREE.Vector3(0, 0.25 * charScale, -0.45 * charScale);
+      targetFov = 42;
     }
 
     const worldOffset = localOffset.applyQuaternion(quat);
     const desiredPos = ps.position.clone().add(worldOffset);
-    this.camPosCurrent.lerp(desiredPos, dt * 6.5);
+    this.camPosCurrent.lerp(desiredPos, Math.min(1, dt * 6.8));
     this.camera.position.copy(this.camPosCurrent);
     if (this.cameraShake > 0.01) {
       const s = this.cameraShake * 0.55;
@@ -1440,14 +1562,17 @@ export class WorldRenderer {
       this.camera.position.y += (Math.random() - 0.5) * s;
     }
 
-    let lookTarget = ps.position.clone().add(new THREE.Vector3(0, 0.4, -14).applyQuaternion(quat));
+    let lookTarget = ps.position.clone().add(lookOffset.applyQuaternion(quat));
     if (preset === 'boss_lockon' && this.bossGroup) {
       lookTarget = ps.position.clone().lerp(this.bossGroup.position, 0.45);
+    } else if (preset === 'side_story' && this.sampatiRig) {
+      lookTarget = ps.position.clone().lerp(this.sampatiRig.root.position, 0.52);
+      lookTarget.y += 0.4;
     }
-    this.cameraLookAt.lerp(lookTarget, dt * 8.0);
+    this.cameraLookAt.lerp(lookTarget, Math.min(1, dt * 8.0));
     this.camera.lookAt(this.cameraLookAt);
 
-    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, Math.min(86, targetFov), dt * 5);
+    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, Math.min(86, targetFov), Math.min(1, dt * 5));
     this.camera.updateProjectionMatrix();
   }
 }
