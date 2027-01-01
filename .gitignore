@@ -1,0 +1,30 @@
+# Dependencies & Build Artifacts
+node_modules/
+web-game/node_modules/
+web-game/dist/
+dist/
+*.tsbuildinfo
+
+# Unity Generated Folders
+unity-scripts/Library/
+unity-scripts/Temp/
+unity-scripts/Obj/
+unity-scripts/Build/
+unity-scripts/Builds/
+unity-scripts/Logs/
+unity-scripts/UserSettings/
+*.csproj
+*.sln
+
+# Environment, Secrets & Logs
+.env
+.env.*
+*.log
+*.keystore
+*.jks
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
