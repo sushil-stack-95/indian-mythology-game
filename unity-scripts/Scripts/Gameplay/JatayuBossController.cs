@@ -53,7 +53,9 @@ namespace JatayuSkyGuardian.Gameplay
         public void CloseVulnerabilityWindow()
         {
             if (phase != BossPhase.Vulnerable) return;
-            phase = HealthNormalized <= phaseTwoHealthThreshold ? BossPhase.PhaseTwo : BossPhase.PhaseOne;
+            bool enteringPhaseTwo = HealthNormalized <= phaseTwoHealthThreshold;
+            phase = enteringPhaseTwo ? BossPhase.PhaseTwo : BossPhase.PhaseOne;
+            if (enteringPhaseTwo) onPhaseTwo?.Invoke();
         }
 
         public void TakeDamage(float amount)
