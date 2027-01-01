@@ -45,6 +45,8 @@ namespace JatayuSkyGuardian.Gameplay
         private void HandleChapterCompleted()
         {
             if (chapterManager == null) return;
+            // Endless mode (chapter index 0) must not unlock a campaign chapter.
+            if (chapterManager.ChapterIndex < 1) return;
 
             int nextChapter = Mathf.Max(1, chapterManager.ChapterIndex + 1);
             if (nextChapter <= HighestUnlockedChapter) return;
