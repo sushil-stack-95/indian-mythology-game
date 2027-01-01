@@ -706,6 +706,7 @@ export class WorldRenderer {
         eyeHex: 0xfff078,
         trailHex: 0xffbb55,
         hasBronzeArmor: false,
+        hasRoyalRegalia: true,
         hasBattleScars: false,
         hasSolarAura: true
       },
