@@ -25,6 +25,11 @@ namespace JatayuSkyGuardian.Gameplay
         private float _maxHp = 100f;
         private bool _isEnded;
 
+        /// <summary>Raised once when the chapter's final encounter is completed.</summary>
+        public event System.Action ChapterCompleted;
+
+        public bool IsEnded => _isEnded;
+
         private void Start()
         {
             if (playerFlight != null)
@@ -45,6 +50,15 @@ namespace JatayuSkyGuardian.Gameplay
         public void SkipChapterIntro()
         {
             cutsceneDirector?.SkipIntro();
+        }
+
+        /// <summary>Call when the final boss is defeated; unpauses gameplay and notifies progression/UI listeners.</summary>
+        public void CompleteBossEncounter()
+        {
+            if (_isEnded) return;
+            _isEnded = true;
+            Time.timeScale = 1f;
+            ChapterCompleted?.Invoke();
         }
 
         public void SaveCheckpoint(Vector3 position, float yawDeg)
