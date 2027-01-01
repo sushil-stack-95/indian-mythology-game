@@ -29,6 +29,7 @@ namespace JatayuSkyGuardian.Gameplay
         public event System.Action ChapterCompleted;
 
         public bool IsEnded => _isEnded;
+        public int ChapterIndex => chapterIndex;
 
         private void Start()
         {
