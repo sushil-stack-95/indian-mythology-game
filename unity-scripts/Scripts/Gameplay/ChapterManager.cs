@@ -17,6 +17,7 @@ namespace JatayuSkyGuardian.Gameplay
         [Header("Scene References")]
         [SerializeField] private AvianFlightController playerFlight;
         [SerializeField] private AdPlacementManager adManager;
+        [SerializeField] private JatayuCutsceneDirector cutsceneDirector;
 
         private Vector3 _checkpointPos;
         private float _checkpointYaw;
@@ -32,6 +33,18 @@ namespace JatayuSkyGuardian.Gameplay
                 _checkpointYaw = playerFlight.transform.eulerAngles.y;
             }
             adManager?.ResetAttemptState();
+        }
+
+        public void StartChapterWithIntro(System.Action beginGameplay)
+        {
+            if (beginGameplay == null) return;
+            if (cutsceneDirector == null) { beginGameplay.Invoke(); return; }
+            cutsceneDirector.PlayChapterIntro(beginGameplay);
+        }
+
+        public void SkipChapterIntro()
+        {
+            cutsceneDirector?.SkipIntro();
         }
 
         public void SaveCheckpoint(Vector3 position, float yawDeg)
