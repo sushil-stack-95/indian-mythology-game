@@ -53,4 +53,19 @@ describe('normalizeSave', () => {
     expect(save.lastDailyClaimIso).toBe('2027-01-01T00:00:00.000Z');
     expect(save.adFreeInterstitials).toBe(true);
   });
+
+  it('floors fractional chapter progress and score values', () => {
+    const save = normalizeSave(JSON.stringify({ unlockedChapterIndex: 3.8, featherShards: 7.9 }));
+    expect(save.unlockedChapterIndex).toBe(3);
+    expect(save.featherShards).toBe(7);
+  });
+
+  it('falls back when hero ID is empty and drops non-string scroll entries', () => {
+    const save = normalizeSave(JSON.stringify({
+      selectedHeroId: '',
+      collectedScrollIds: ['scroll-a', 42, null, 'scroll-b']
+    }));
+    expect(save.selectedHeroId).toBe('jatayu_elder');
+    expect(save.collectedScrollIds).toEqual(['scroll-a', 'scroll-b']);
+  });
 });
