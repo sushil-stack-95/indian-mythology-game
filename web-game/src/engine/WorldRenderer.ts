@@ -1424,8 +1424,8 @@ export class WorldRenderer {
       localOffset = new THREE.Vector3(0.9, 0.8, 3.5);
       targetFov = 76;
     } else if (preset === 'side_story') {
-      localOffset = new THREE.Vector3(7.0, 1.5, 3.2);
-      targetFov = 60;
+      localOffset = new THREE.Vector3(3.8, 1.6, 5.8);
+      targetFov = 56;
     } else if (preset === 'boss_lockon' && this.bossGroup) {
       localOffset = new THREE.Vector3(0, 2.1, 7.2);
       targetFov = 68;
@@ -1445,6 +1445,10 @@ export class WorldRenderer {
     }
 
     let lookTarget = ps.position.clone().add(new THREE.Vector3(0, 0.15, -6.5).applyQuaternion(quat));
+    if (preset === 'side_story') {
+      // Dialogue shots frame Jatayu and Sampati, not the course behind the player.
+      lookTarget = ps.position.clone().add(new THREE.Vector3(0, 0.25, -2.2).applyQuaternion(quat));
+    }
     if (preset === 'boss_lockon' && this.bossGroup) {
       lookTarget = ps.position.clone().lerp(this.bossGroup.position, 0.45);
     }
