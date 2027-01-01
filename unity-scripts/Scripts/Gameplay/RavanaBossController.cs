@@ -38,9 +38,13 @@ namespace JatayuSkyGuardian.Gameplay
 
         private void Awake()
         {
-            health = Mathf.Max(1f, maxHealth);
+            maxHealth = Mathf.Max(1f, maxHealth);
+            health = maxHealth;
+            attackRadius = Mathf.Max(0f, attackRadius);
+            attackDamage = Mathf.Max(0f, attackDamage);
+            // Give the player a readable opening before the first area attack.
+            cooldown = Mathf.Max(0.25f, attackCooldown);
             if (attackOrigin == null) attackOrigin = transform;
-            HealthChanged?.Invoke(health, maxHealth);
         }
 
         private void Update()
