@@ -226,10 +226,8 @@ namespace JatayuSkyGuardian.Flight
             _glideBoostTimer = glideBoostDurationSec;
             _rb.AddForce(transform.forward * glideBoostImpulse, ForceMode.VelocityChange);
 
-            if (animator != null)
-            {
-                animator.SetTrigger(FlapTriggerHash);
-            }
+            if (animatorBridge != null) animatorBridge.TriggerFlap();
+            else if (animator != null) animator.SetTrigger(FlapTriggerHash);
             OnGlideBoostTriggered?.Invoke();
         }
 
