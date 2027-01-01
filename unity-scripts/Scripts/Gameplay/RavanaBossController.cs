@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using JatayuSkyGuardian.Flight;
 
@@ -73,12 +74,14 @@ namespace JatayuSkyGuardian.Gameplay
             cooldown = Mathf.Max(0.25f, attackCooldown * (phaseTwo ? 0.72f : 1f));
             Trigger(attackTrigger);
             Collider[] hits = Physics.OverlapSphere(attackOrigin.position, attackRadius, playerLayers, QueryTriggerInteraction.Ignore);
+            var damagedReceivers = new HashSet<RavanaDamageReceiver>();
             foreach (Collider hit in hits)
             {
                 if (hit.transform.root == transform.root) continue;
-                // Apply damage only through an explicit receiver interface; no assumptions about player scripts.
+                // A player may have several colliders; apply one hit per receiver per attack.
                 RavanaDamageReceiver receiver = hit.GetComponentInParent<RavanaDamageReceiver>();
-                if (receiver != null) receiver.ReceiveBossDamage(attackDamage * (phaseTwo ? phaseTwoDamageMultiplier : 1f));
+                if (receiver != null && damagedReceivers.Add(receiver))
+                    receiver.ReceiveBossDamage(attackDamage * (phaseTwo ? phaseTwoDamageMultiplier : 1f));
             }
         }
 
