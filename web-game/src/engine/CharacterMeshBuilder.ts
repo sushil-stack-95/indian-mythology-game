@@ -205,6 +205,105 @@ export function buildCharacterRig(config: CharacterConfig, trailParent: THREE.Ob
 
   root.add(modelWrapper);
 
+  // Royal Ramayana regalia: lightweight procedural meshes attached to the live bird rig.
+  // This is deliberately built in Three.js so the web build does not depend on Unity-only assets.
+  if (v.hasRoyalRegalia) {
+    const gold = new THREE.MeshStandardMaterial({
+      color: 0xd9a12e,
+      metalness: 0.88,
+      roughness: 0.24,
+      envMapIntensity: 1.15
+    });
+    const goldDark = new THREE.MeshStandardMaterial({
+      color: 0x805018,
+      metalness: 0.82,
+      roughness: 0.32
+    });
+    const ruby = new THREE.MeshStandardMaterial({
+      color: 0x9f1828,
+      metalness: 0.38,
+      roughness: 0.2,
+      emissive: 0x320008
+    });
+    const emerald = new THREE.MeshStandardMaterial({
+      color: 0x16845b,
+      metalness: 0.42,
+      roughness: 0.2
+    });
+
+    // Crown sits above the head, with a raised central crest and jewel settings.
+    const crown = new THREE.Group();
+    crown.position.set(0, 0.82, -0.52);
+    const crownBand = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.055, 10, 32), gold);
+    crownBand.rotation.x = Math.PI / 2;
+    crown.add(crownBand);
+    const crownCap = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.48), gold);
+    crownCap.scale.set(1, 0.72, 0.72);
+    crownCap.position.y = 0.08;
+    crown.add(crownCap);
+    const crest = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.48, 8), gold);
+    crest.position.set(0, 0.43, -0.015);
+    crown.add(crest);
+    const crownGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.105, 0), ruby);
+    crownGem.position.set(0, 0.18, 0.305);
+    crown.add(crownGem);
+    for (const side of [-1, 1]) {
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.25, 7), gold);
+      spike.position.set(side * 0.27, 0.24, 0);
+      spike.rotation.z = side * -0.42;
+      crown.add(spike);
+      const sideGem = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), emerald);
+      sideGem.position.set(side * 0.245, 0.08, 0.245);
+      crown.add(sideGem);
+    }
+    root.add(crown);
+
+    // Layered gold necklaces and a central ruby pendant.
+    for (const [radius, tube, y, z] of [
+      [0.39, 0.035, 0.04, -0.48],
+      [0.46, 0.024, -0.055, -0.43],
+      [0.32, 0.018, -0.15, -0.5]
+    ]) {
+      const necklace = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 8, 32), gold);
+      necklace.rotation.x = Math.PI / 2.25;
+      necklace.position.set(0, y, z);
+      root.add(necklace);
+    }
+    const pendant = new THREE.Mesh(new THREE.OctahedronGeometry(0.105, 1), ruby);
+    pendant.position.set(0, -0.22, -0.83);
+    pendant.rotation.z = Math.PI / 4;
+    root.add(pendant);
+
+    // Large kundal earrings on both sides of the head.
+    for (const side of [-1, 1]) {
+      const kundal = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 9, 20), gold);
+      kundal.position.set(side * 0.39, 0.36, -0.56);
+      kundal.rotation.y = side * 0.22;
+      root.add(kundal);
+      const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), ruby);
+      jewel.position.set(side * 0.39, 0.2, -0.56);
+      root.add(jewel);
+    }
+
+    // Crimson royal sash with gold edging, trailing behind the shoulders.
+    const sashMat = new THREE.MeshStandardMaterial({
+      color: 0x8d1725,
+      roughness: 0.72,
+      metalness: 0.08,
+      side: THREE.DoubleSide
+    });
+    const sash = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.82, 0.055), sashMat);
+    sash.position.set(0.24, -0.12, 0.48);
+    sash.rotation.z = -0.28;
+    sash.rotation.x = -0.22;
+    root.add(sash);
+    const sashBorder = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.84, 0.018), goldDark);
+    sashBorder.position.set(0.24, -0.12, 0.515);
+    sashBorder.rotation.z = -0.28;
+    sashBorder.rotation.x = -0.22;
+    root.add(sashBorder);
+  }
+
   // Sleek Contoured Bronze Armor Collar / Chest Gorget (hugs torso cleanly)
   if (v.hasBronzeArmor) {
     const bronzeTex = getBronzeTextures();
