@@ -43,9 +43,10 @@ In GitHub: **Repository → Settings → Secrets and variables → Actions → N
 | Secret Name | Example Value | Required |
 | :--- | :--- | :--- |
 | `SERVER_HOST` | `123.45.67.89` (or `server.yourdomain.com`) | Yes |
-| `SERVER_USER` | `ubuntu` (or your SSH deploy user) | Yes |
-| `SSH_PRIVATE_KEY` | Full contents of `~/.ssh/jatayu_deploy` (`-----BEGIN OPENSSH PRIVATE KEY----- ...`) | Yes |
-| `DEPLOY_PATH` | `/var/www/jatayu-game` | Yes |
+| `SERVER_USER` | `ubuntu` or `root` | Yes |
+| `SERVER_PASSWORD` | Your SSH password (or use `SSH_PRIVATE_KEY` instead) | Yes (or key) |
+| `SSH_PRIVATE_KEY` | Optional alternative to `SERVER_PASSWORD` | Optional |
+| `DEPLOY_PATH` | `/var/www/jatayu-game` (defaults to `/var/www/jatayu-game` if omitted) | Optional |
 | `SERVER_PORT` | `22` (only if using a non-standard SSH port) | Optional |
 
 ---
