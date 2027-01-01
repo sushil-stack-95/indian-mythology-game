@@ -1414,20 +1414,23 @@ export class WorldRenderer {
     const quat = new THREE.Quaternion();
     this.physics.getOrientationQuaternion(quat);
 
-    let localOffset = new THREE.Vector3(0, 2.3, 8.8);
-    let targetFov = 62 + Math.max(0, ps.forwardSpeed - 18) * 0.65;
+    // Keep the playable hero prominent in frame instead of letting the environment
+    // dominate the chase camera. A tighter follow distance also makes the royal
+    // crown, earrings and chest regalia readable during normal flight.
+    let localOffset = new THREE.Vector3(0, 1.9, 6.6);
+    let targetFov = 58 + Math.max(0, ps.forwardSpeed - 18) * 0.38;
 
     if (preset === 'dive_wing') {
-      localOffset = new THREE.Vector3(1.5, 1.25, 5.1);
-      targetFov = 84;
+      localOffset = new THREE.Vector3(1.2, 1.0, 4.4);
+      targetFov = 76;
     } else if (preset === 'side_story') {
-      localOffset = new THREE.Vector3(8.5, 1.8, 3.8);
+      localOffset = new THREE.Vector3(7.0, 1.5, 3.2);
       targetFov = 60;
     } else if (preset === 'boss_lockon' && this.bossGroup) {
-      localOffset = new THREE.Vector3(0, 3.2, 11.5);
+      localOffset = new THREE.Vector3(0, 2.8, 9.2);
       targetFov = 68;
     } else if (preset === 'moksha') {
-      localOffset = new THREE.Vector3(0, 2.8, 10.0);
+      localOffset = new THREE.Vector3(0, 2.4, 8.0);
       targetFov = 58;
     }
 
@@ -1441,14 +1444,14 @@ export class WorldRenderer {
       this.camera.position.y += (Math.random() - 0.5) * s;
     }
 
-    let lookTarget = ps.position.clone().add(new THREE.Vector3(0, 0.4, -14).applyQuaternion(quat));
+    let lookTarget = ps.position.clone().add(new THREE.Vector3(0, 0.25, -9.5).applyQuaternion(quat));
     if (preset === 'boss_lockon' && this.bossGroup) {
       lookTarget = ps.position.clone().lerp(this.bossGroup.position, 0.45);
     }
     this.cameraLookAt.lerp(lookTarget, dt * 8.0);
     this.camera.lookAt(this.cameraLookAt);
 
-    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, Math.min(86, targetFov), dt * 5);
+    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, THREE.MathUtils.clamp(targetFov, 58, 78), dt * 5);
     this.camera.updateProjectionMatrix();
   }
 }
