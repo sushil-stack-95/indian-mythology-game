@@ -10,20 +10,7 @@ import { AdFormat, AdPlacementId, ChapterConfig, LanguageCode, SaveData } from '
 
 const SAVE_KEY = 'jatayu_sky_guardian_save_v1';
 
-function loadSave(): SaveData {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as SaveData;
-      // Keep saved progression, but reject invalid values from corrupted/older saves.
-      parsed.unlockedChapterIndex = Number.isFinite(parsed.unlockedChapterIndex)
-        ? Math.min(5, Math.max(1, Math.floor(parsed.unlockedChapterIndex)))
-        : 1;
-      return parsed;
-    }
-  } catch {
-    // Ignore parse error
-  }
+function createDefaultSave(): SaveData {
   return {
     unlockedChapterIndex: 1,
     featherShards: 0,
@@ -37,8 +24,46 @@ function loadSave(): SaveData {
   };
 }
 
+function loadSave(): SaveData {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return createDefaultSave();
+
+    const parsed = JSON.parse(raw) as Partial<SaveData>;
+    const defaults = createDefaultSave();
+    const unlockedChapterIndex = Number(parsed.unlockedChapterIndex);
+    const featherShards = Number(parsed.featherShards);
+    const endlessBestScore = Number(parsed.endlessBestScore);
+
+    return {
+      unlockedChapterIndex: Number.isFinite(unlockedChapterIndex)
+        ? Math.min(5, Math.max(1, Math.floor(unlockedChapterIndex)))
+        : defaults.unlockedChapterIndex,
+      featherShards: Number.isFinite(featherShards) ? Math.max(0, Math.floor(featherShards)) : 0,
+      collectedScrollIds: Array.isArray(parsed.collectedScrollIds)
+        ? [...new Set(parsed.collectedScrollIds.filter((id): id is string => typeof id === 'string'))]
+        : [],
+      selectedHeroId: typeof parsed.selectedHeroId === 'string' && parsed.selectedHeroId.length > 0
+        ? parsed.selectedHeroId
+        : defaults.selectedHeroId,
+      endlessBestScore: Number.isFinite(endlessBestScore) ? Math.max(0, Math.floor(endlessBestScore)) : 0,
+      language: parsed.language === 'hi' ? 'hi' : 'en',
+      invertY: parsed.invertY === true,
+      lastDailyClaimIso: typeof parsed.lastDailyClaimIso === 'string' ? parsed.lastDailyClaimIso : null,
+      adFreeInterstitials: parsed.adFreeInterstitials === true
+    };
+  } catch {
+    // Storage may be unavailable or contain malformed JSON; start with a safe default.
+    return createDefaultSave();
+  }
+}
+
 function persistSave(save: SaveData): void {
-  localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch {
+    // Keep the current session playable if browser storage is disabled or full.
+  }
 }
 
 type ScreenMode = 'menu' | 'heroes' | 'codex' | 'briefing' | 'playing' | 'paused' | 'victory' | 'defeat';
