@@ -69,7 +69,11 @@ namespace JatayuSkyGuardian.Flight
                 : 20f;
             _rb.linearVelocity = transform.forward * cruise;
             _rb.angularVelocity = Vector3.zero;
-            _flapCharges = activeCharacter.flightTuning.maxFlapCharges;
+            // Checkpoint resets can happen before a character variant is assigned.
+            _flapCharges = activeCharacter != null && activeCharacter.flightTuning != null
+                ? activeCharacter.flightTuning.maxFlapCharges
+                : 4;
+            _flapRechargeTimer = 0f;
         }
 
         public void AddBoostImpulse(Vector3 worldDirection, float strength, bool refillFlap = false)
